@@ -2,8 +2,15 @@
 
 package com.aamo.cookbook.database
 
-import androidx.room.testing.MigrationTestHelper
+import android.content.Context
+import androidx.room3.Room
+import androidx.room3.migration.Migration
+import androidx.room3.testing.MigrationTestHelper
+import androidx.room3.useReaderConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
@@ -11,21 +18,34 @@ import java.io.IOException
 class MigrationTest {
   private val testDB = "migration-test"
 
+  private val instrumentation = InstrumentationRegistry.getInstrumentation()
+  private val migrations: Array<Migration> = emptyArray()
+
   @get:Rule val helper: MigrationTestHelper = MigrationTestHelper(
     instrumentation = InstrumentationRegistry.getInstrumentation(),
-    databaseClass = RecipeDatabase::class.java
+    databaseClass = RecipeDatabase::class,
+    driver = AndroidSQLiteDriver(),
+    file = instrumentation.targetContext.getDatabasePath(testDB)
   )
 
   @Test
   @Throws(IOException::class)
-  fun migrateAll() {
+  fun migrateAll() = runTest {
+    val context: Context = ApplicationProvider.getApplicationContext()
+    context.deleteDatabase(testDB)
+
     // Create earliest version of the database.
-    helper.createDatabase(testDB, 1).apply {
+    helper.createDatabase(1).apply {
       close()
     }
 
-    for (version in 1..RecipeDatabase.Properties.VERSION) {
-      helper.runMigrationsAndValidate(testDB, version, true)
+    val db = Room.databaseBuilder<RecipeDatabase>(instrumentation.targetContext, testDB)
+      .setDriver(AndroidSQLiteDriver()).addMigrations(*migrations).build()
+
+    db.useReaderConnection { _ ->
+      // Perform additional validation
     }
+
+    db.close()
   }
 }

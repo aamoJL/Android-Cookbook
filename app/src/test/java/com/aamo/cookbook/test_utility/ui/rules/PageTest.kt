@@ -11,6 +11,7 @@ import com.aamo.cookbook.database.RecipeDatabase
 import com.aamo.cookbook.database.dao.RecipeDao
 import com.aamo.cookbook.database.entities.Recipe
 import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Rule
 
@@ -18,7 +19,7 @@ open class PageTest {
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
   @After
-  open fun cleanup() {
+  open fun cleanup() = runTest {
     RecipeDatabase.getDatabase(rule.activity.applicationContext).clearAllTables()
   }
 

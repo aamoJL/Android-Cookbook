@@ -1,6 +1,6 @@
 package com.aamo.cookbook.test_utility.database
 
-import androidx.room.Room
+import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.aamo.cookbook.database.RecipeDatabase
 import com.aamo.cookbook.database.dao.RecipeDao

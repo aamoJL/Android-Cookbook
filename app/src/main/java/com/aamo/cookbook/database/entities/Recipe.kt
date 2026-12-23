@@ -2,13 +2,13 @@
 
 package com.aamo.cookbook.database.entities
 
-import androidx.room.ColumnInfo
-import androidx.room.Embedded
-import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
-import androidx.room.PrimaryKey
-import androidx.room.Relation
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 import com.aamo.cookbook.utility.extensions.general.EMPTY
 import com.aamo.cookbook.utility.extensions.general.Zero
 import kotlinx.serialization.Serializable
@@ -117,28 +117,28 @@ data class RecipeRating(
 @Serializable
 data class RecipeWithChaptersStepsAndIngredients(
   @Embedded val recipe: Recipe, @Relation(
-    entity = Chapter::class, parentColumn = "id", entityColumn = "recipeId"
+    entity = Chapter::class, parentColumns = ["id"], entityColumns = ["recipeId"]
   ) val chapters: List<ChapterWithStepsAndIngredients> = emptyList()
 )
 
 @Serializable
 data class ChapterWithStepsAndIngredients(
   @Embedded val chapter: Chapter, @Relation(
-    entity = Step::class, parentColumn = "id", entityColumn = "chapterId"
+    entity = Step::class, parentColumns = ["id"], entityColumns = ["chapterId"]
   ) val steps: List<StepWithIngredients> = emptyList()
 )
 
 @Serializable
 data class StepWithIngredients(
   @Embedded val step: Step, @Relation(
-    entity = Ingredient::class, parentColumn = "id", entityColumn = "stepId",
+    entity = Ingredient::class, parentColumns = ["id"], entityColumns = ["stepId"],
   ) val ingredients: List<Ingredient> = emptyList()
 )
 
 data class RecipeWithBookmarkAndRating(
   @Embedded val recipe: Recipe, @Relation(
-    entity = RecipeBookmark::class, parentColumn = "id", entityColumn = "recipeId"
+    entity = RecipeBookmark::class, parentColumns = ["id"], entityColumns = ["recipeId"]
   ) val bookmark: RecipeBookmark?, @Relation(
-    entity = RecipeRating::class, parentColumn = "id", entityColumn = "recipeId"
+    entity = RecipeRating::class, parentColumns = ["id"], entityColumns = ["recipeId"]
   ) val rating: RecipeRating?
 )

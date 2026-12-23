@@ -1,7 +1,7 @@
 package com.aamo.cookbook.database.migrations
 
-import androidx.room.RenameTable
-import androidx.room.migration.AutoMigrationSpec
+import androidx.room3.RenameTable
+import androidx.room3.migration.AutoMigrationSpec
 
 @Suppress("HardCodedStringLiteral")
 @RenameTable(fromTableName = "recipes", toTableName = "recipe")
