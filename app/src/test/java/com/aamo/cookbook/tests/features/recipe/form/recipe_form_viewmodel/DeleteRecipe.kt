@@ -4,7 +4,7 @@ import com.aamo.cookbook.database.entities.Recipe
 import com.aamo.cookbook.features.recipe.form.RecipeFormViewModel
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.ui.rules.UnconfinedTest
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch

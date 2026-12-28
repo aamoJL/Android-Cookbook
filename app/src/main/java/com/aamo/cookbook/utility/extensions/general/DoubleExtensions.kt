@@ -2,19 +2,8 @@
 
 package com.aamo.cookbook.utility.extensions.general
 
+import com.aamo.utility.extensions.toStringTrimmed
 import java.math.BigDecimal
-import java.math.RoundingMode
-
-val Double.Companion.Zero: Double get() = 0.0
-
-fun Double.toStringWithoutZero(
-  decimalCount: Int = 2, roundingMode: RoundingMode = RoundingMode.HALF_UP
-): String {
-  // Without converting to big decimal the string could be converted
-  // to scientific notation (e.g. "1.2E8")
-  return this.toBigDecimal().setScale(decimalCount, roundingMode).toPlainString()
-    .trimEnd { it == '0' }.trimEnd { it == '.' }.trimEnd { it == ',' }
-}
 
 /**
  * Returns float value as a string where the fractions have been changed to fraction character
@@ -75,6 +64,6 @@ fun Double.toFractionFormattedString(roundToNearestFraction: Boolean = true): St
       if (integers == 0) char.toString()
       else integers.toString().plus(' ').plus(char)
     }
-    else this.toStringWithoutZero()
+    else this.toStringTrimmed()
   }
 }

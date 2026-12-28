@@ -18,7 +18,7 @@ fun String.trimFirst(vararg chars: Char): String {
   } ?: this
 }
 
-fun String.isValidDecimalNumberString(): Boolean {
+fun String.isValidDecimalNumberPattern(): Boolean {
   return Pattern.matches("^-?\\d*\\.?\\d*", this)
 }
 

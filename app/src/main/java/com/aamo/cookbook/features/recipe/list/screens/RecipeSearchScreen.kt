@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.ViewModel
@@ -35,11 +35,12 @@ import com.aamo.cookbook.features.recipe.list.components.RecipeList
 import com.aamo.cookbook.features.recipe.list.models.RecipeListRecipeModel
 import com.aamo.cookbook.features.recipe.list.use_cases.fetchRecipes
 import com.aamo.cookbook.ui.components.BackgroundSurface
-import com.aamo.cookbook.ui.components.LoadingScreen
 import com.aamo.cookbook.ui.components.inputs.BackNavigationIconButton
 import com.aamo.cookbook.ui.components.inputs.text_field.SearchTextField
 import com.aamo.cookbook.ui.theme.CookbookTheme
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.cookbook.utility.tags.UITag
+import com.aamo.utility.components.containers.LoadingScreen
+import com.aamo.utility.extensions.EMPTY
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,7 +83,10 @@ fun NavGraphBuilder.recipeSearchScreen(
     val recipes by viewmodel.recipes.collectAsStateWithLifecycle()
     val nameFilter by viewmodel.nameFilter.collectAsStateWithLifecycle()
 
-    LoadingScreen(loading = recipes == null) {
+    LoadingScreen(
+      loading = recipes == null,
+      modifier = Modifier.testTag(UITag.PROGRESS_INDICATOR.name),
+    ) {
       RecipeSearchScreenContent(
         recipes = checkNotNull(recipes),
         searchWord = nameFilter,
@@ -120,7 +124,6 @@ private fun RecipeSearchScreenContent(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchTopBar(
   value: String, onValueChange: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier,

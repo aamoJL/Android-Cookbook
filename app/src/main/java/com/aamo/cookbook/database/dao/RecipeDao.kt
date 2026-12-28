@@ -18,7 +18,7 @@ import com.aamo.cookbook.database.entities.RecipeRating
 import com.aamo.cookbook.database.entities.RecipeWithBookmarkAndRating
 import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
 import com.aamo.cookbook.database.entities.Step
-import com.aamo.cookbook.utility.extensions.general.letIf
+import com.aamo.utility.extensions.letIf
 import kotlinx.coroutines.flow.Flow
 
 @Dao

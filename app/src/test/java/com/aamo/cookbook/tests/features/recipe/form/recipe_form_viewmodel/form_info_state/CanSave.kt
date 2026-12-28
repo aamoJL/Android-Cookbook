@@ -7,7 +7,7 @@ import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
 import com.aamo.cookbook.database.entities.Step
 import com.aamo.cookbook.database.entities.StepWithIngredients
 import com.aamo.cookbook.features.recipe.form.RecipeFormViewModel
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert
 import org.junit.Test
 

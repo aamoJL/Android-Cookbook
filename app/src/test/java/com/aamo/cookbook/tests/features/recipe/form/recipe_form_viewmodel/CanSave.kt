@@ -6,7 +6,7 @@ import com.aamo.cookbook.test_utility.IngredientMocker
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.StepMocker
 import com.aamo.cookbook.test_utility.extensions.load
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert
 import org.junit.Assert.fail

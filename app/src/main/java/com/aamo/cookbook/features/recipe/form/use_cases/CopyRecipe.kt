@@ -3,7 +3,7 @@ package com.aamo.cookbook.features.recipe.form.use_cases
 import android.content.Context
 import com.aamo.cookbook.R
 import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 
 fun copyRecipe(
   recipe: RecipeWithChaptersStepsAndIngredients,

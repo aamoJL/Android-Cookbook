@@ -48,9 +48,9 @@ import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.PrimaryTopAppBar
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.utility.SnackbarProperties
-import com.aamo.cookbook.utility.extensions.general.onTrue
-import com.aamo.cookbook.utility.viewmodels.SavingState
-import com.aamo.cookbook.utility.viewmodels.ViewModelStateList
+import com.aamo.utility.extensions.onTrue
+import com.aamo.utility.viewmodels.SavingState
+import com.aamo.utility.viewmodels.ViewModelStateList
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

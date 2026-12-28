@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -71,12 +72,12 @@ import com.aamo.cookbook.features.home.use_cases.loadFromFile
 import com.aamo.cookbook.features.home.use_cases.saveToFile
 import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.HorizontalDividerLabel
-import com.aamo.cookbook.ui.components.LoadingScreen
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.Handwritten
 import com.aamo.cookbook.utility.SnackbarProperties
 import com.aamo.cookbook.utility.extensions.asNew
-import com.aamo.cookbook.utility.extensions.general.ifElse
+import com.aamo.cookbook.utility.tags.UITag
+import com.aamo.utility.components.containers.LoadingScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -152,7 +153,10 @@ fun NavGraphBuilder.homeScreen(
       }
     }
 
-    LoadingScreen(loading = categories == null) {
+    LoadingScreen(
+      loading = categories == null,
+      modifier = Modifier.testTag(UITag.PROGRESS_INDICATOR.name)
+    ) {
       HomeScreenContent(
         categories = checkNotNull(categories),
         isNightMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) configuration.isNightModeActive else null,
@@ -253,11 +257,9 @@ private fun HomeScreenContent(
                     onClick = onChangeTheme,
                     leadingIcon = {
                       Icon(
-                        painter = ifElse(
-                          condition = isNightMode,
-                          ifTrue = { painterResource(R.drawable.rounded_light_mode_24) },
-                          ifFalse = { painterResource(R.drawable.dark_mode_24px) }),
-                        contentDescription = stringResource(R.string.cd_change_app_theme)
+                        painter = if (isNightMode) painterResource(R.drawable.rounded_light_mode_24)
+                        else painterResource(R.drawable.dark_mode_24px),
+                        contentDescription = stringResource(R.string.cd_change_app_theme),
                       )
                     },
                   )

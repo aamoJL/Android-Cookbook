@@ -4,12 +4,11 @@ import com.aamo.cookbook.database.entities.Recipe
 import com.aamo.cookbook.features.recipe.list.models.RecipeListRecipeModel
 import com.aamo.cookbook.features.recipe.list.screens.RecipesByBookmarkScreenViewModel
 import com.aamo.cookbook.test_utility.ui.rules.UnconfinedTest
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import junit.framework.TestCase
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNotNull
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -17,7 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateFilter : UnconfinedTest() {
   @Test
   fun `filter set`() = runTest {

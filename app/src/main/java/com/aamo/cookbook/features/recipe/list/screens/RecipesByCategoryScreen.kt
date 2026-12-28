@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -39,12 +40,12 @@ import com.aamo.cookbook.features.recipe.list.components.RecipeList
 import com.aamo.cookbook.features.recipe.list.models.RecipeListRecipeModel
 import com.aamo.cookbook.features.recipe.list.use_cases.fetchRecipesByCategory
 import com.aamo.cookbook.ui.components.BackgroundSurface
-import com.aamo.cookbook.ui.components.LoadingScreen
 import com.aamo.cookbook.ui.components.PrimaryTopAppBar
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.delete
-import com.aamo.cookbook.utility.extensions.general.EMPTY
-import com.aamo.cookbook.utility.extensions.general.ifElse
+import com.aamo.cookbook.utility.tags.UITag
+import com.aamo.utility.components.containers.LoadingScreen
+import com.aamo.utility.extensions.EMPTY
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -96,7 +97,10 @@ fun NavGraphBuilder.recipesByCategoryScreen(
     val subCategories by viewmodel.subCategories.collectAsStateWithLifecycle()
     val filter by viewmodel.subCategoryFilter.collectAsStateWithLifecycle()
 
-    LoadingScreen(loading = recipes == null) {
+    LoadingScreen(
+      loading = recipes == null,
+      modifier = Modifier.testTag(UITag.PROGRESS_INDICATOR.name),
+    ) {
       RecipesByCategoryScreenContent(
         title = category,
         recipes = checkNotNull(recipes),
@@ -150,11 +154,8 @@ private fun RecipesByCategoryScreenContent(
         FloatingActionButton(
           onClick = { filterPopUpOpen = true }) {
           Icon(
-            painter = ifElse(condition = filtered, ifTrue = {
-              painterResource(R.drawable.baseline_filter_alt_off_24)
-            }, ifFalse = {
-              painterResource(R.drawable.baseline_filter_list_alt_24)
-            }),
+            painter = if (filtered) painterResource(R.drawable.baseline_filter_alt_off_24)
+            else painterResource(R.drawable.baseline_filter_list_alt_24),
             contentDescription = stringResource(R.string.cd_filter),
           )
         }

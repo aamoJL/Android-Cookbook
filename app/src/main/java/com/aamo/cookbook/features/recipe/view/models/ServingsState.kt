@@ -1,6 +1,6 @@
 package com.aamo.cookbook.features.recipe.view.models
 
-import com.aamo.cookbook.utility.viewmodels.ViewModelState
+import com.aamo.utility.viewmodels.ViewModelState
 
 class ServingsState {
   val baseline = ViewModelState(1).validation { it > 0 }

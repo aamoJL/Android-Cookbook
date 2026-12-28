@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -60,13 +61,14 @@ import com.aamo.cookbook.service.CalculatorService
 import com.aamo.cookbook.service.ICalculatorService
 import com.aamo.cookbook.service.ITimerService
 import com.aamo.cookbook.service.TimerService
-import com.aamo.cookbook.ui.components.LoadingScreen
 import com.aamo.cookbook.ui.components.inputs.FiveStarRating
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.utility.SnackbarProperties
-import com.aamo.cookbook.utility.extensions.general.letIf
-import com.aamo.cookbook.utility.extensions.general.onFalse
-import com.aamo.cookbook.utility.viewmodels.ViewModelStateList
+import com.aamo.cookbook.utility.tags.UITag
+import com.aamo.utility.components.containers.LoadingScreen
+import com.aamo.utility.extensions.letIf
+import com.aamo.utility.extensions.onFalse
+import com.aamo.utility.viewmodels.ViewModelStateList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -162,13 +164,13 @@ fun NavGraphBuilder.recipeViewPage(
   composable<RecipeViewPage> { navStack ->
     val appNotFoundMessage = stringResource(R.string.snackbar_app_not_found)
 
-    val (recipeId) = navStack.toRoute<RecipeViewPage>()
+    val (id) = navStack.toRoute<RecipeViewPage>()
     val context = LocalContext.current
     val dao = RecipeDatabase.getDatabase(LocalContext.current.applicationContext).recipeDao()
     val viewmodel: RecipeViewViewModel = viewModel(factory = viewModelFactory {
       initializer {
         RecipeViewViewModel(
-          fetchData = { fetchRecipe(dao = dao, recipeId = recipeId) },
+          fetchData = { fetchRecipe(dao = dao, recipeId = id) },
           updateBookmark = { value, bookmark ->
             updateBookmark(dao = dao, bookmark = bookmark, value = value)
           },
@@ -182,7 +184,10 @@ fun NavGraphBuilder.recipeViewPage(
     val bookmark by viewmodel.bookmark.collectAsStateWithLifecycle()
     val rating by viewmodel.rating.collectAsStateWithLifecycle()
 
-    LoadingScreen(loading = recipe == null) {
+    LoadingScreen(
+      loading = recipe == null,
+      modifier = Modifier.testTag(UITag.PROGRESS_INDICATOR.name),
+    ) {
       RecipeViewPageContent(
         recipe = checkNotNull(recipe),
         bookmark = bookmark,
@@ -190,8 +195,8 @@ fun NavGraphBuilder.recipeViewPage(
         servingsState = viewmodel.servingsState,
         progressState = viewmodel.progressState,
         ingredientSelection = viewmodel.ingredientSelection,
-        onEdit = { onOpenRecipeForm(recipeId) },
-        onCopy = { onOpenRecipeFormAsCopy(recipeId) },
+        onEdit = { onOpenRecipeForm(id) },
+        onCopy = { onOpenRecipeFormAsCopy(id) },
         onUpdateBookmark = { viewmodel.updateBookmark(it) },
         onUpdateRating = {
           viewmodel.updateRating(value = (it as Int?).letIf(rating?.ratingOutOfFive == it) { null })

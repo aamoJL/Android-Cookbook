@@ -3,7 +3,7 @@
 package com.aamo.utility.components.inputs.number_field
 
 import com.aamo.utility.extensions.EMPTY
-import com.aamo.utility.extensions.isValidDecimalNumberString
+import com.aamo.utility.extensions.isValidDecimalNumberPattern
 import com.aamo.utility.extensions.letIf
 
 object FloatFieldValidator : FieldValidator<Float> {
@@ -29,7 +29,7 @@ object FloatFieldValidator : FieldValidator<Float> {
   }
 
   private fun getValueFromText(text: String): Float? {
-    if (!text.isValidDecimalNumberString()) return null
+    if (!text.isValidDecimalNumberPattern()) return null
 
     val value = when (text) {
       String.EMPTY -> 0f

@@ -2,7 +2,7 @@ package com.aamo.cookbook.tests.features.recipe.form.recipe_form_viewmodel.form_
 
 import com.aamo.cookbook.database.entities.Ingredient
 import com.aamo.cookbook.features.recipe.form.models.states.IngredientState
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert
 import org.junit.Test
 

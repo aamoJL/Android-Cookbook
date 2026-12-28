@@ -3,7 +3,7 @@ package com.aamo.cookbook.tests.features.recipe.view.use_cases
 import com.aamo.cookbook.features.recipe.form.use_cases.fetchCategorySuggestions
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.database.DatabaseTest
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import junit.framework.TestCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Test

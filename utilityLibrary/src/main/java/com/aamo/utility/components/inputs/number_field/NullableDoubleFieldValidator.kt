@@ -1,7 +1,7 @@
 package com.aamo.utility.components.inputs.number_field
 
 import com.aamo.utility.extensions.EMPTY
-import com.aamo.utility.extensions.isValidDecimalNumberString
+import com.aamo.utility.extensions.isValidDecimalNumberPattern
 import com.aamo.utility.extensions.letIf
 
 object NullableDoubleFieldValidator : FieldValidator<Double?> {
@@ -26,7 +26,7 @@ object NullableDoubleFieldValidator : FieldValidator<Double?> {
   }
 
   private fun getValueFromText(text: String, onValid: ((Double?) -> Unit) = {}): Boolean {
-    if (!text.isValidDecimalNumberString()) return false
+    if (!text.isValidDecimalNumberPattern()) return false
 
     val value = when (text) {
       String.EMPTY -> null

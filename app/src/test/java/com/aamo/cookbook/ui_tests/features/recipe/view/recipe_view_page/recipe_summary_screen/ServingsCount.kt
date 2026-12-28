@@ -12,7 +12,7 @@ import com.aamo.cookbook.R
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.ui.rules.PageTest
 import com.aamo.cookbook.test_utility.ui.rules.waitForLoading
-import com.aamo.cookbook.utility.extensions.general.toStringWithoutZero
+import com.aamo.utility.extensions.toStringTrimmed
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -64,11 +64,11 @@ class ServingsCount : PageTest() {
 
   @Test
   fun `ingredient amount change`() {
-    rule.onAllNodesWithText((servings * 100.0).toStringWithoutZero()).onFirst().assertExists()
+    rule.onAllNodesWithText((servings * 100.0).toStringTrimmed()).onFirst().assertExists()
 
     rule.onNodeWithContentDescription(getString(R.string.cd_increase_value), useUnmergedTree = true)
       .performClick()
 
-    rule.onAllNodesWithText(((servings + 1) * 100.0).toStringWithoutZero()).onFirst().assertExists()
+    rule.onAllNodesWithText(((servings + 1) * 100.0).toStringTrimmed()).onFirst().assertExists()
   }
 }

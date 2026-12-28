@@ -1,7 +1,6 @@
 package com.aamo.cookbook.test_utility.ui.rules
 
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isNotDisplayed
@@ -25,8 +24,7 @@ suspend fun SemanticsNodeInteraction.waitForDisplayed(): SemanticsNodeInteractio
 }
 
 fun SemanticsNodeInteraction.performClickWithKeyboard(): SemanticsNodeInteraction {
-  @OptIn(ExperimentalTestApi::class) return tryPerformAccessibilityChecks().requestFocus()
-    .performKeyInput {
+  return tryPerformAccessibilityChecks().requestFocus().performKeyInput {
       keyDown(Key.Enter)
       keyUp(Key.Enter)
     }

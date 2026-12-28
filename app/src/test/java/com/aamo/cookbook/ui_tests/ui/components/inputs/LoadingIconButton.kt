@@ -15,8 +15,8 @@ import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
 import com.aamo.cookbook.test_utility.ui.TestTags
 import com.aamo.cookbook.ui.components.inputs.LoadingIconButton
-import com.aamo.cookbook.utility.extensions.general.EMPTY
 import com.aamo.cookbook.utility.tags.UITag
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

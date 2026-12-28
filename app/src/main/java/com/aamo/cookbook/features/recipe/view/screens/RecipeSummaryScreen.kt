@@ -55,9 +55,9 @@ import com.aamo.cookbook.ui.components.HorizontalDividerLabel
 import com.aamo.cookbook.ui.components.inputs.CountInput
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.Handwritten
-import com.aamo.cookbook.utility.extensions.general.EMPTY
-import com.aamo.cookbook.utility.extensions.general.toStringWithoutZero
-import com.aamo.cookbook.utility.viewmodels.ViewModelStateList
+import com.aamo.utility.extensions.EMPTY
+import com.aamo.utility.extensions.toStringTrimmed
+import com.aamo.utility.viewmodels.ViewModelStateList
 
 @Composable
 fun RecipeSummaryScreen(
@@ -180,7 +180,7 @@ fun SideInfo(
         )
         Text(
           text = if (servingsMultiplier != 1.0) "${
-            servingsMultiplier.toStringWithoutZero(decimalCount = 1)
+            servingsMultiplier.toStringTrimmed(decimalCount = 1)
           }x"
           else String.EMPTY,
           style = MaterialTheme.typography.labelSmall,

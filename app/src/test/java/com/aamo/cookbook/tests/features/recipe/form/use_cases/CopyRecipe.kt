@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.aamo.cookbook.R
 import com.aamo.cookbook.features.recipe.form.use_cases.copyRecipe
 import com.aamo.cookbook.test_utility.RecipeMocker
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith

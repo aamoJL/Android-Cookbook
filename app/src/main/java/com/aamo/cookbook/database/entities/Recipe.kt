@@ -9,8 +9,8 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Relation
-import com.aamo.cookbook.utility.extensions.general.EMPTY
-import com.aamo.cookbook.utility.extensions.general.Zero
+import com.aamo.utility.extensions.EMPTY
+import com.aamo.utility.extensions.Zero
 import kotlinx.serialization.Serializable
 
 @Serializable

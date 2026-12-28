@@ -72,14 +72,14 @@ import com.aamo.cookbook.features.recipe.view.components.NoteCard
 import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.HorizontalDividerLabel
 import com.aamo.cookbook.ui.components.inputs.text_field.borderlessTextFieldColors
-import com.aamo.cookbook.ui.components.modals.DeleteDialog
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.delete
-import com.aamo.cookbook.utility.extensions.general.EMPTY
-import com.aamo.cookbook.utility.extensions.general.Zero
 import com.aamo.cookbook.utility.extensions.general.asOptionalLabel
 import com.aamo.cookbook.utility.extensions.general.toFractionFormattedString
+import com.aamo.utility.components.dialogs.DeleteDialog
 import com.aamo.utility.components.inputs.form.inputs.FormField
+import com.aamo.utility.extensions.EMPTY
+import com.aamo.utility.extensions.Zero
 import java.util.Collections
 
 enum class RecipeChapterScreenTags {
@@ -194,6 +194,8 @@ fun ChapterForm(
   DeleteDialog(
     open = openDeleteDialog,
     title = stringResource(R.string.dialog_title_delete_chapter),
+    deleteText = stringResource(R.string.btn_delete),
+    cancelText = stringResource(R.string.btn_cancel),
     onDismiss = { openDeleteDialog = false },
     onConfirm = {
       openDeleteDialog = false
@@ -488,6 +490,8 @@ private fun StepForm(
   DeleteDialog(
     open = openDeleteDialog,
     title = stringResource(R.string.dialog_title_delete_step),
+    deleteText = stringResource(R.string.btn_delete),
+    cancelText = stringResource(R.string.btn_cancel),
     onDismiss = { openDeleteDialog = false },
     onConfirm = {
       openDeleteDialog = false

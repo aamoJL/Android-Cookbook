@@ -19,9 +19,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.aamo.cookbook.database.entities.Ingredient
-import com.aamo.cookbook.utility.extensions.general.EMPTY
-import com.aamo.cookbook.utility.extensions.general.Zero
 import com.aamo.cookbook.utility.extensions.general.toFractionFormattedString
+import com.aamo.utility.extensions.EMPTY
+import com.aamo.utility.extensions.Zero
 
 @Composable
 fun IngredientList(

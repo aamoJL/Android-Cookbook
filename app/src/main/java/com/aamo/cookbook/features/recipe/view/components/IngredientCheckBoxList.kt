@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.aamo.cookbook.database.entities.Ingredient
 import com.aamo.cookbook.ui.components.inputs.LabelledCheckBox
 import com.aamo.cookbook.ui.theme.CookbookTheme
-import com.aamo.cookbook.utility.extensions.general.Zero
 import com.aamo.cookbook.utility.extensions.general.toFractionFormattedString
-import com.aamo.cookbook.utility.viewmodels.ViewModelStateList
+import com.aamo.utility.extensions.Zero
+import com.aamo.utility.viewmodels.ViewModelStateList
 
 @Composable
 fun IngredientCheckBoxList(

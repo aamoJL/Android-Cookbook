@@ -1,6 +1,5 @@
 package com.aamo.cookbook.ui_tests.features.recipe.view.recipe_view_page.recipe_settings_screen
 
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.hasContentDescription
@@ -15,7 +14,7 @@ import com.aamo.cookbook.test_utility.ui.rules.PageTest
 import com.aamo.cookbook.test_utility.ui.rules.waitForDisplayed
 import com.aamo.cookbook.test_utility.ui.rules.waitForLoading
 import com.aamo.cookbook.ui.components.inputs.FiveStarRatingTags
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -39,7 +38,6 @@ class Rating : PageTest() {
     waitForLoading()
   }
 
-  @OptIn(ExperimentalTestApi::class)
   @Test
   fun `rate unrated`() = runTest {
     rule.onNodeWithContentDescription(getString(R.string.cd_more_options)).performClick()
@@ -80,7 +78,6 @@ class Rating : PageTest() {
     )
   }
 
-  @OptIn(ExperimentalTestApi::class)
   @Test
   fun `unrate rated`() = runTest {
     getDao().upsert(RecipeRating(recipeId = recipe.recipe.id, ratingOutOfFive = 3))

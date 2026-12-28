@@ -21,6 +21,12 @@ android {
   buildFeatures {
     compose = true
   }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      animationsDisabled = true
+    }
+  }
 }
 
 dependencies {
@@ -38,9 +44,13 @@ dependencies {
   implementation(libs.material)
 
   testImplementation(libs.junit)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.ui.test.junit4)
+  testImplementation(libs.androidx.core.testing)
 
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(libs.androidx.junit)
 
   debugImplementation(libs.androidx.compose.ui.tooling)
+  debugImplementation(libs.androidx.ui.test.manifest)
 }

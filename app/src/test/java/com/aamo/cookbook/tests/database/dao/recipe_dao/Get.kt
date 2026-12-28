@@ -5,7 +5,7 @@ import com.aamo.cookbook.database.entities.RecipeRating
 import com.aamo.cookbook.database.entities.RecipeWithBookmarkAndRating
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.database.DatabaseTest
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import junit.framework.TestCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -35,7 +35,7 @@ class Get : DatabaseTest() {
       RecipeMocker(seed = 1).mock(),
       RecipeMocker(seed = 1).mock(),
       RecipeMocker(seed = 2).mock(),
-    ).also { it.forEach { r -> dao.upsert(r) } }
+    ).onEach { r -> dao.upsert(r) }
 
     val expected = recipes.map { it.recipe.category }.distinct()
     val actual = dao.getCategoriesFlow().first()

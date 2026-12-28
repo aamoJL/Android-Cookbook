@@ -57,15 +57,15 @@ import com.aamo.cookbook.service.PhotoService
 import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.HorizontalDividerLabel
 import com.aamo.cookbook.ui.components.inputs.text_field.borderlessTextFieldColors
-import com.aamo.cookbook.ui.components.modals.DeleteDialog
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.delete
-import com.aamo.cookbook.utility.extensions.general.EMPTY
 import com.aamo.cookbook.utility.extensions.general.asOptionalLabel
 import com.aamo.cookbook.utility.extensions.general.correctBitmapOrientation
+import com.aamo.utility.components.dialogs.DeleteDialog
 import com.aamo.utility.components.inputs.form.FieldState
 import com.aamo.utility.components.inputs.form.inputs.FormComboBoxField
 import com.aamo.utility.components.inputs.form.inputs.FormField
+import com.aamo.utility.extensions.EMPTY
 
 @Composable
 fun RecipeInfoScreen(
@@ -114,6 +114,8 @@ fun RecipeForm(
   DeleteDialog(
     open = openDeleteDialog,
     title = stringResource(R.string.dialog_title_delete_recipe),
+    deleteText = stringResource(R.string.btn_delete),
+    cancelText = stringResource(R.string.btn_cancel),
     onDismiss = { openDeleteDialog = false },
     onConfirm = {
       openDeleteDialog = false
@@ -271,6 +273,8 @@ private fun ThumbnailPicker(
   DeleteDialog(
     open = openDeleteDialog,
     title = stringResource(R.string.dialog_title_delete_thumbnail),
+    deleteText = stringResource(R.string.btn_delete),
+    cancelText = stringResource(R.string.btn_cancel),
     onDismiss = { openDeleteDialog = false },
     onConfirm = {
       openDeleteDialog = false

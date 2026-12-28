@@ -7,7 +7,7 @@ import androidx.compose.ui.test.performClick
 import com.aamo.cookbook.MainActivity
 import com.aamo.cookbook.R
 import com.aamo.cookbook.features.recipe.view.components.RecipeViewTopBar
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

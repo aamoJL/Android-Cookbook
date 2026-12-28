@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.aamo.cookbook.ui.components.inputs.CountInput
 import com.aamo.cookbook.ui.components.inputs.CountInputTags
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

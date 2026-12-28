@@ -18,7 +18,7 @@ import com.aamo.cookbook.MainActivity
 import com.aamo.cookbook.R
 import com.aamo.cookbook.test_utility.ui.TestTags
 import com.aamo.cookbook.ui.components.inputs.text_field.SearchTextField
-import com.aamo.cookbook.utility.extensions.general.EMPTY
+import com.aamo.utility.extensions.EMPTY
 import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
