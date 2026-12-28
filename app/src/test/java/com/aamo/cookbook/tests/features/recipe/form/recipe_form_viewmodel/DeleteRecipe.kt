@@ -1,6 +1,6 @@
 package com.aamo.cookbook.tests.features.recipe.form.recipe_form_viewmodel
 
-import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
+import com.aamo.cookbook.database.entities.Recipe
 import com.aamo.cookbook.features.recipe.form.RecipeFormViewModel
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.ui.rules.UnconfinedTest
@@ -21,7 +21,7 @@ class DeleteRecipe : UnconfinedTest() {
   fun `deleteData called`() = runTest(UnconfinedTestDispatcher()) {
     var called = false
     val viewmodel = RecipeFormViewModel(
-      fetchData = { RecipeMocker.getFullMocker().mock() },
+      fetchData = { RecipeMocker.getFullMocker().modify { it.copy(id = 1L) }.mock() },
       saveData = { _ -> fail() },
       deleteData = { called = true; true },
       fetchCategorySuggestions = { emptyMap() },
@@ -30,7 +30,7 @@ class DeleteRecipe : UnconfinedTest() {
     )
 
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      viewmodel.recipe.collect()
+      viewmodel.form.collect()
     }
 
     viewmodel.deleteRecipe()
@@ -41,8 +41,8 @@ class DeleteRecipe : UnconfinedTest() {
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun `returns correct value from deleteData`() = runTest(UnconfinedTestDispatcher()) {
-    val recipe = RecipeMocker.getFullMocker().mock()
-    var value: RecipeWithChaptersStepsAndIngredients? = null
+    val recipe = RecipeMocker.getFullMocker().modify { it.copy(id = 1L) }.mock()
+    var value: Recipe? = null
     val viewmodel = RecipeFormViewModel(
       fetchData = { recipe },
       saveData = { _ -> fail() },
@@ -53,18 +53,18 @@ class DeleteRecipe : UnconfinedTest() {
     )
 
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      viewmodel.recipe.collect()
+      viewmodel.form.collect()
     }
 
     viewmodel.deleteRecipe()
 
-    assertEquals(recipe, value)
+    assertEquals(recipe.recipe, value)
   }
 
   @Test
   fun `does not crash when error`() = runTest {
     val viewmodel = RecipeFormViewModel(
-      fetchData = { RecipeMocker.getFullMocker().mock() },
+      fetchData = { RecipeMocker.getFullMocker().modify { it.copy(id = 1L) }.mock() },
       saveData = { _ -> fail() },
       deleteData = { error(String.EMPTY) },
       fetchCategorySuggestions = { emptyMap() },

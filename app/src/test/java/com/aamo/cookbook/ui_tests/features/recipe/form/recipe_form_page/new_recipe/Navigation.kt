@@ -8,7 +8,6 @@ import com.aamo.cookbook.R
 import com.aamo.cookbook.test_utility.ui.rules.PageTest
 import com.aamo.cookbook.test_utility.ui.rules.waitForLoading
 import com.aamo.cookbook.utility.tags.UITag
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -37,7 +36,6 @@ class Navigation : PageTest() {
     rule.onNodeWithText(getString(R.string.app_name)).assertExists()
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun `to recipeFormChapterScreen`() = runTest {
     rule.onNodeWithContentDescription(getString(R.string.cd_add_new_chapter)).performClick()

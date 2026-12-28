@@ -1,7 +1,8 @@
 package com.aamo.cookbook.ui_tests.features.recipe.form.recipe_form_page.recipe_chapter_screen
 
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.isDisplayed
-import androidx.compose.ui.test.isNotDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,8 +30,8 @@ class ChapterNoteField : PageTest() {
 
   @Test
   fun `note field toggle`() = runTest {
-    rule.onNodeWithText(getString(R.string.label_note).asOptionalLabel()).isNotDisplayed()
-    rule.onNodeWithContentDescription(getString(R.string.cd_toggle_note_field)).performClick()
+    rule.onNodeWithText(getString(R.string.label_note).asOptionalLabel()).assertIsNotDisplayed()
+    rule.onAllNodesWithContentDescription(getString(R.string.cd_toggle_note_field))[1].performClick()
     rule.onNodeWithText(getString(R.string.label_note).asOptionalLabel()).isDisplayed()
   }
 }

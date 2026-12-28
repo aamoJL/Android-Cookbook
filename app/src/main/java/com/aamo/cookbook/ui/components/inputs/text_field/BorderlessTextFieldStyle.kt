@@ -11,4 +11,5 @@ import androidx.compose.ui.graphics.Color
 fun borderlessTextFieldColors() = TextFieldDefaults.colors(
   focusedContainerColor = Color.Transparent,
   unfocusedContainerColor = Color.Transparent,
+  errorContainerColor = Color.Transparent,
 )

@@ -46,10 +46,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.aamo.cookbook.R
 import com.aamo.cookbook.database.RecipeDatabase
+import com.aamo.cookbook.database.entities.Chapter
+import com.aamo.cookbook.database.entities.ChapterWithStepsAndIngredients
 import com.aamo.cookbook.database.entities.Recipe
 import com.aamo.cookbook.database.entities.RecipeWithChaptersStepsAndIngredients
-import com.aamo.cookbook.features.recipe.form.models.states.FormChapterState
-import com.aamo.cookbook.features.recipe.form.models.states.FormRecipeState
+import com.aamo.cookbook.features.recipe.form.models.states.ChapterState
+import com.aamo.cookbook.features.recipe.form.models.states.InfoState
 import com.aamo.cookbook.features.recipe.form.screens.RecipeChapterScreen
 import com.aamo.cookbook.features.recipe.form.screens.RecipeInfoScreen
 import com.aamo.cookbook.features.recipe.form.use_cases.copyRecipe
@@ -62,22 +64,23 @@ import com.aamo.cookbook.features.recipe.form.use_cases.saveThumbnail
 import com.aamo.cookbook.service.IOService
 import com.aamo.cookbook.service.PhotoService
 import com.aamo.cookbook.ui.components.BackgroundSurface
-import com.aamo.cookbook.ui.components.LoadingScreen
 import com.aamo.cookbook.ui.components.PrimaryTopAppBar
 import com.aamo.cookbook.ui.components.modals.UnsavedDialog
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.utility.SnackbarProperties
-import com.aamo.cookbook.utility.extensions.general.ifElse
 import com.aamo.cookbook.utility.extensions.general.letIf
 import com.aamo.cookbook.utility.extensions.general.onTrue
-import com.aamo.cookbook.utility.viewmodels.SavingState
-import com.aamo.cookbook.utility.viewmodels.ViewModelState
+import com.aamo.utility.components.containers.LoadingScreen
+import com.aamo.utility.components.inputs.form.Field
+import com.aamo.utility.components.inputs.form.FieldState
+import com.aamo.utility.components.inputs.form.Form
+import com.aamo.utility.components.inputs.form.states.FormStateList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.util.Collections
 
 @Serializable
 data class RecipeFormPage(val id: Long, val asCopy: Boolean = false)
@@ -85,39 +88,54 @@ data class RecipeFormPage(val id: Long, val asCopy: Boolean = false)
 class RecipeFormViewModel(
   private val fetchData: suspend () -> RecipeWithChaptersStepsAndIngredients,
   private val saveData: suspend (RecipeWithChaptersStepsAndIngredients) -> Unit,
-  private val deleteData: suspend (RecipeWithChaptersStepsAndIngredients) -> Boolean,
+  private val deleteData: suspend (Recipe) -> Boolean,
   private val deleteThumbnail: (String) -> Unit,
   private val saveThumbnail: (String) -> String?,
   private val fetchCategorySuggestions: suspend () -> Map<String, List<String>>,
 ) : ViewModel() {
-  val recipe = flow { emit(fetchData()) }.onEach { model ->
-    isNew = model.recipe.id == 0L
-    formRecipeState.update(createRecipeState(model = model))
-    savingState = SavingState()
-    validity = checkValidity()
-  }.stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = null)
+  class RecipeForm(private val recipe: RecipeWithChaptersStepsAndIngredients) : Form() {
+    @Field val info: InfoState = InfoState(recipe.recipe)
+    @Field val chapters: FormStateList<ChapterState> = FormStateList(
+      initStates = recipe.chapters.map { ChapterState(it) },
+      validators = listOf { chapters.states.isNotEmpty() },
+    )
+    @Field val thumbnail = FieldState(recipe.recipe.thumbnailUri)
+
+    val isNew = recipe.recipe.id == 0L
+
+    fun addChapter() {
+      chapters.states.add(
+        ChapterState(ChapterWithStepsAndIngredients(Chapter(recipeId = recipe.recipe.id)))
+      )
+    }
+
+    fun getRecipe(): RecipeWithChaptersStepsAndIngredients {
+      return RecipeWithChaptersStepsAndIngredients(
+        recipe = info.getRecipe(thumbnailUri = thumbnail.value),
+        chapters = chapters.states.mapIndexed { index, state -> state.getChapter(index + 1) },
+      )
+    }
+  }
+
   val categorySuggestions = flow { emit(fetchCategorySuggestions()) }.stateIn(
     scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap()
   )
 
-  val formRecipeState =
-    ViewModelState(createRecipeState(model = RecipeWithChaptersStepsAndIngredients(recipe = Recipe()))).onChange {
-      savingState = SavingState()
-    }
-  var isNew by mutableStateOf(true)
-    private set
-  var savingState by mutableStateOf(SavingState())
-    private set
-  var validity by mutableStateOf(checkValidity())
-    private set
+  val form = flow { emit(RecipeForm(fetchData())) }.stateIn(
+    scope = viewModelScope, started = SharingStarted.Lazily, initialValue = null
+  )
 
   fun deleteRecipe() {
+    val form = form.value ?: return
+    if (form.isNew) return
+
     viewModelScope.launch {
       runCatching {
-        val recipe = checkNotNull(recipe.value)
+        val recipe = form.info.getRecipe(form.thumbnail.value)
+
         deleteData(recipe).onTrue {
-          if (recipe.recipe.thumbnailUri.isNotEmpty()) {
-            deleteThumbnail(recipe.recipe.thumbnailUri)
+          if (recipe.thumbnailUri.isNotEmpty()) {
+            deleteThumbnail(recipe.thumbnailUri)
           }
         }
       }
@@ -125,64 +143,40 @@ class RecipeFormViewModel(
   }
 
   fun saveRecipe() {
-    viewModelScope.launch {
-      runCatching {
-        val recipe = recipe.value
-        val newThumbnail = formRecipeState.value.fields.thumbnailUri.value
-        check(checkValidity())
-        checkNotNull(recipe)
+    val form = form.value ?: return
+    if (!form.isValid) return
 
-        savingState = savingState.getAsSaving()
+    if (form.thumbnail.isChanged) {
+      val oldThumbnail = form.thumbnail.initValue
+      val newThumbnail = form.thumbnail.value
 
-        if (recipe.recipe.thumbnailUri != newThumbnail) {
-          if (recipe.recipe.thumbnailUri.isNotEmpty()) {
-            // delete old thumbnail
-            deleteThumbnail(recipe.recipe.thumbnailUri)
-          }
-          if (newThumbnail.endsWith(PhotoService.TEMP_FILE_EXTENSION)) {
-            // save new thumbnail
-            saveThumbnail(newThumbnail)?.also { newThumbnail ->
-              formRecipeState.value.fields.thumbnailUri.update(newThumbnail)
-            }
+      if (oldThumbnail.isNotBlank()) {
+        // delete old thumbnail
+        runCatching { deleteThumbnail(oldThumbnail) }
+      }
+      if (newThumbnail.endsWith(PhotoService.TEMP_FILE_EXTENSION)) {
+        // save new thumbnail
+        runCatching {
+          saveThumbnail(newThumbnail)?.also {
+            form.thumbnail.value = it
           }
         }
+      }
+    }
 
-        saveData(formRecipeState.value.getModel())
-
-        savingState = savingState.getAsSaved()
-      }.onFailure { savingState = savingState.getAsError(Error(it.localizedMessage)) }
+    viewModelScope.launch {
+      form.submit {
+        saveData(form.getRecipe())
+      }
     }
   }
 
-  private fun createRecipeState(model: RecipeWithChaptersStepsAndIngredients): FormRecipeState {
-    return FormRecipeState(
-      model = model,
-      onChange = { onChange() },
-      onValidityChanged = { validity = checkValidity() },
-      onThumbnailChanging = { old ->
-        runCatching {
-          if (old.endsWith(PhotoService.TEMP_FILE_EXTENSION)) {
-            deleteThumbnail(old)
-          }
-        }
-      },
-    )
-  }
-
-  private fun onChange() {
-    savingState = savingState.copy(unsavedChanges = true)
-  }
-
-  private fun checkValidity(): Boolean {
-    return savingState.state != SavingState.State.SAVING && formRecipeState.value.validity.value
-  }
-
   override fun onCleared() {
+    val form = form.value ?: return
+
     runCatching {
-      formRecipeState.value.fields.thumbnailUri.value.also { thumbnailUri ->
-        if (thumbnailUri.endsWith(PhotoService.TEMP_FILE_EXTENSION)) {
-          deleteThumbnail(thumbnailUri)
-        }
+      if (form.thumbnail.value.endsWith(PhotoService.TEMP_FILE_EXTENSION)) {
+        deleteThumbnail(form.thumbnail.value)
       }
     }
   }
@@ -195,7 +189,7 @@ fun NavGraphBuilder.recipeFormPage(
   onBack: () -> Unit
 ) {
   composable<RecipeFormPage> { navStack ->
-    val (recipeId, asCopy) = navStack.toRoute<RecipeFormPage>()
+    val (id, asCopy) = navStack.toRoute<RecipeFormPage>()
     val recipeDeletedMessage = stringResource(R.string.snackbar_recipe_deleted_successfully)
     val appContext = LocalContext.current.applicationContext
     val dao = RecipeDatabase.getDatabase(appContext).recipeDao()
@@ -203,7 +197,7 @@ fun NavGraphBuilder.recipeFormPage(
       initializer {
         RecipeFormViewModel(
           fetchData = {
-            fetchRecipe(dao = dao, recipeId = recipeId).letIf(asCopy) {
+            fetchRecipe(dao = dao, recipeId = id).letIf(asCopy) {
               copyRecipe(recipe = it, context = appContext)
             }
           },
@@ -211,7 +205,7 @@ fun NavGraphBuilder.recipeFormPage(
             saveRecipe(dao = dao, recipe = recipe).also { result -> onOpenRecipe(result) }
           },
           deleteData = { recipe ->
-            deleteRecipe(dao = dao, recipe = recipe.recipe).onTrue {
+            deleteRecipe(dao = dao, recipe = recipe).onTrue {
               onSnackbar(SnackbarProperties(recipeDeletedMessage))
               onOpenCategories()
             }
@@ -231,16 +225,13 @@ fun NavGraphBuilder.recipeFormPage(
       }
     })
 
-    val recipe by viewmodel.recipe.collectAsStateWithLifecycle()
+    val form by viewmodel.form.collectAsStateWithLifecycle()
     val categorySuggestions by viewmodel.categorySuggestions.collectAsStateWithLifecycle()
 
-    LoadingScreen(loading = recipe == null) {
+    LoadingScreen(form) { form ->
       RecipeFormContent(
-        isNew = viewmodel.isNew,
-        formRecipeState = viewmodel.formRecipeState.value,
+        form = form,
         categorySuggestions = categorySuggestions,
-        savingState = viewmodel.savingState,
-        canSave = viewmodel.validity,
         onBack = onBack,
         onSubmit = { viewmodel.saveRecipe() },
         onDelete = { viewmodel.deleteRecipe() },
@@ -251,11 +242,8 @@ fun NavGraphBuilder.recipeFormPage(
 
 @Composable
 private fun RecipeFormContent(
-  isNew: Boolean,
-  formRecipeState: FormRecipeState,
+  form: RecipeFormViewModel.RecipeForm,
   categorySuggestions: Map<String, List<String>>,
-  savingState: SavingState,
-  canSave: Boolean,
   onBack: () -> Unit,
   onSubmit: () -> Unit,
   onDelete: () -> Unit,
@@ -263,7 +251,7 @@ private fun RecipeFormContent(
   initialPage: Int = 0,
 ) {
   val pagerState = rememberPagerState(
-    initialPage = initialPage, pageCount = { 1 + formRecipeState.chapterStates.values.size })
+    initialPage = initialPage, pageCount = { 1 + form.chapters.states.size })
 
   var animateToPageTarget by remember { mutableStateOf<Int?>(null) }
   var openUnsavedDialog by rememberSaveable { mutableStateOf(false) }
@@ -283,83 +271,90 @@ private fun RecipeFormContent(
     },
   )
 
-  BackHandler(enabled = savingState.unsavedChanges) {
+  BackHandler(enabled = form.isChanged) {
     openUnsavedDialog = true
   }
 
-  Scaffold(topBar = {
-    PrimaryTopAppBar(
-      title = when (isNew) {
-        true -> stringResource(R.string.screen_title_new_recipe)
-        else -> stringResource(R.string.screen_title_edit_recipe)
-      },
-      onBack = {
-        if (savingState.unsavedChanges) openUnsavedDialog = true
-        else onBack()
-      },
-      actions = {
-        IconButton(onClick = onSubmit, enabled = canSave) {
+  Scaffold(
+    topBar = {
+      PrimaryTopAppBar(
+        title = when (form.isNew) {
+          true -> stringResource(R.string.screen_title_new_recipe)
+          else -> stringResource(R.string.screen_title_edit_recipe)
+        },
+        onBack = {
+          if (form.isChanged) openUnsavedDialog = true
+          else onBack()
+        },
+        actions = {
+          IconButton(onClick = onSubmit, enabled = form.isValid) {
+            Icon(
+              painter = painterResource(R.drawable.rounded_check_24),
+              contentDescription = stringResource(R.string.cd_save)
+            )
+          }
+        },
+      )
+    },
+    floatingActionButton = {
+      ExtendedFloatingActionButton(
+        onClick = {
+          form.addChapter()
+          animateToPageTarget = pagerState.pageCount + 1
+        },
+        icon = {
           Icon(
-            painter = painterResource(R.drawable.rounded_check_24),
-            contentDescription = stringResource(R.string.cd_save)
+            painter = painterResource(R.drawable.rounded_add_24),
+            contentDescription = stringResource(R.string.cd_add_new_chapter)
           )
-        }
-      },
-    )
-  }, floatingActionButton = {
-    ExtendedFloatingActionButton(
-      onClick = {
-        formRecipeState.addChapter()
-        animateToPageTarget = pagerState.pageCount + 1
-      },
-      icon = {
-        Icon(
-          painter = painterResource(R.drawable.rounded_add_24),
-          contentDescription = stringResource(R.string.cd_add_new_chapter)
-        )
-      },
-      text = { Text(text = stringResource(R.string.btn_add_chapter)) },
-      modifier = Modifier.padding(bottom = 24.dp),
-    )
-  }) { paddingValues ->
+        },
+        text = { Text(text = stringResource(R.string.btn_add_chapter)) },
+        modifier = Modifier.padding(bottom = 24.dp),
+      )
+    },
+  ) { paddingValues ->
     BackgroundSurface(
       modifier
         .padding(paddingValues)
         .fillMaxSize()
     ) {
       HorizontalPager(
-        state = pagerState, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()
+        state = pagerState,
+        beyondViewportPageCount = 3,
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxSize(),
       ) { pageIndex ->
         when (pageIndex) {
           0 -> RecipeInfoScreen(
-            formState = formRecipeState,
+            formState = form.info,
+            thumbnailState = form.thumbnail,
             categorySuggestions = categorySuggestions,
-            onDelete = ifElse(condition = isNew, ifTrue = { null }, ifFalse = { { onDelete() } }),
+            onDelete = if (form.isNew) null else onDelete,
             modifier = Modifier.padding(8.dp),
           )
 
           else -> {
             val index = pageIndex - 1
-            val formState = formRecipeState.chapterStates.values.elementAtOrNull(index = index)
+            val formState = form.chapters.states.elementAtOrNull(index)
 
             if (formState != null) {
               RecipeChapterScreen(
                 index = index,
                 formState = formState,
                 onDelete = {
-                  formRecipeState.chapterStates.removeAt(index)
+                  form.chapters.states.removeAt(index)
                   animateToPageTarget = pageIndex - 1
                 },
                 onMoveLeft = if (index != 0) {
                   {
-                    formRecipeState.chapterStates.swapAt(index, index - 1)
+                    Collections.swap(form.chapters.states, index, index - 1)
                     animateToPageTarget = pageIndex - 1
                   }
                 }
                 else null,
-                onMoveRight = if (index != formRecipeState.chapterStates.values.size - 1) {
+                onMoveRight = if (index != form.chapters.states.size - 1) {
                   {
-                    formRecipeState.chapterStates.swapAt(index, index + 1)
+                    Collections.swap(form.chapters.states, index, index + 1)
                     animateToPageTarget = pageIndex + 1
                   }
                 }
@@ -401,23 +396,19 @@ private fun RecipeFormContent(
 private fun Preview() {
   CookbookTheme {
     RecipeFormContent(
-      isNew = false,
-      formRecipeState = FormRecipeState().also {
-        it.fields.apply {
-          name.update("Recipe 1")
-          category.update("Cat 1")
-          subCategory.update("Sub 1")
-          note.update("This is a note")
-        }
-        it.chapterStates.add(
-          FormChapterState(onValidityChanged = {}),
-          FormChapterState(onValidityChanged = {}),
-          FormChapterState(onValidityChanged = {}),
+      form = RecipeFormViewModel.RecipeForm(
+        recipe = RecipeWithChaptersStepsAndIngredients(
+          recipe = Recipe(
+            id = 0L,
+            name = "Recipe 1",
+            category = "Cat 1",
+            subCategory = "Sub 1",
+            servings = 1,
+            note = "This is a note",
+          ),
         )
-      },
+      ),
       categorySuggestions = emptyMap(),
-      savingState = SavingState(),
-      canSave = true,
       onBack = {},
       onSubmit = {},
       onDelete = {},

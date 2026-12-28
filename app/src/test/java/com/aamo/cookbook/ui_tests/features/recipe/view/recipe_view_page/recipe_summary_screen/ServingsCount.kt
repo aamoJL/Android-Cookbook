@@ -2,6 +2,8 @@ package com.aamo.cookbook.ui_tests.features.recipe.view.recipe_view_page.recipe_
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
@@ -62,11 +64,11 @@ class ServingsCount : PageTest() {
 
   @Test
   fun `ingredient amount change`() {
-    rule.onNodeWithText((servings * 100.0).toStringWithoutZero()).assertExists()
+    rule.onAllNodesWithText((servings * 100.0).toStringWithoutZero()).onFirst().assertExists()
 
     rule.onNodeWithContentDescription(getString(R.string.cd_increase_value), useUnmergedTree = true)
       .performClick()
 
-    rule.onNodeWithText(((servings + 1) * 100.0).toStringWithoutZero()).assertExists()
+    rule.onAllNodesWithText(((servings + 1) * 100.0).toStringWithoutZero()).onFirst().assertExists()
   }
 }

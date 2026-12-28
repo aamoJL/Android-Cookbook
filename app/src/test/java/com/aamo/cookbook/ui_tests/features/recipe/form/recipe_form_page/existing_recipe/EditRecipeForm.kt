@@ -3,6 +3,8 @@ package com.aamo.cookbook.ui_tests.features.recipe.form.recipe_form_page.existin
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,7 +39,8 @@ class EditRecipeForm : PageTest() {
   fun submit() = runTest {
     rule.onNodeWithContentDescription(getString(R.string.cd_save)).assertIsEnabled()
 
-    rule.onNodeWithText(getString(R.string.label_name)).performTextReplacement("New Recipe")
+    rule.onAllNodesWithText(getString(R.string.label_name)).onFirst()
+      .performTextReplacement("New Recipe")
 
     rule.onNodeWithContentDescription(getString(R.string.cd_save)).performClick()
 
@@ -50,7 +53,8 @@ class EditRecipeForm : PageTest() {
   fun submit_correct_backstack() = runTest {
     rule.onNodeWithContentDescription(getString(R.string.cd_save)).assertIsEnabled()
 
-    rule.onNodeWithText(getString(R.string.label_name)).performTextReplacement("New Recipe")
+    rule.onAllNodesWithText(getString(R.string.label_name)).onFirst()
+      .performTextReplacement("New Recipe")
 
     rule.onNodeWithContentDescription(getString(R.string.cd_save)).performClick()
 

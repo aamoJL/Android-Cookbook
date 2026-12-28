@@ -292,6 +292,7 @@ fun RecipeViewPageContent(
             state = pagerState,
             pageSize = PageSize.Fill,
             verticalAlignment = Alignment.Top,
+            beyondViewportPageCount = 3,
             modifier = Modifier
               .fillMaxSize()
               .weight(1f, fill = true)

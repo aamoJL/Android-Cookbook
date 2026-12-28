@@ -14,7 +14,6 @@ import com.aamo.cookbook.test_utility.ui.rules.PageTest
 import com.aamo.cookbook.test_utility.ui.rules.waitForDisplayed
 import com.aamo.cookbook.test_utility.ui.rules.waitForLoading
 import com.aamo.cookbook.utility.tags.UITag
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -46,7 +45,6 @@ class Navigation : PageTest() {
     rule.onNodeWithTag(UITag.PAGE_TITLE.name).assert(hasText(recipe.recipe.name))
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun `to recipeFormChapterScreen`() = runTest {
     rule.onRoot().performTouchInput { swipeLeft() }

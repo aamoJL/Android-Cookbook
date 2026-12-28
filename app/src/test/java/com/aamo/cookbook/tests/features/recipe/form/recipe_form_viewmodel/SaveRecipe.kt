@@ -32,12 +32,12 @@ class SaveRecipe : UnconfinedTest() {
     )
 
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      viewmodel.recipe.collect()
+      viewmodel.form.collect()
     }
 
     val name = "Name"
 
-    viewmodel.formRecipeState.value.fields.name.update(name)
+    viewmodel.form.value?.info?.name?.update(name)
 
     val expected = model.copy(recipe = model.recipe.copy(name = name))
 

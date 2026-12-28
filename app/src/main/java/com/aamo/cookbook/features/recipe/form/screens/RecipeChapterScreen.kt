@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -35,7 +34,6 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -57,21 +55,22 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aamo.cookbook.R
-import com.aamo.cookbook.features.recipe.form.models.states.FormChapterState
-import com.aamo.cookbook.features.recipe.form.models.states.FormIngredientState
-import com.aamo.cookbook.features.recipe.form.models.states.FormStepState
+import com.aamo.cookbook.database.entities.Chapter
+import com.aamo.cookbook.database.entities.ChapterWithStepsAndIngredients
+import com.aamo.cookbook.database.entities.Ingredient
+import com.aamo.cookbook.database.entities.Step
+import com.aamo.cookbook.database.entities.StepWithIngredients
+import com.aamo.cookbook.features.recipe.form.models.states.ChapterState
+import com.aamo.cookbook.features.recipe.form.models.states.IngredientState
+import com.aamo.cookbook.features.recipe.form.models.states.StepState
 import com.aamo.cookbook.features.recipe.view.components.NoteCard
 import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.HorizontalDividerLabel
-import com.aamo.cookbook.ui.components.inputs.number_field.NullableDoubleFieldValidator
-import com.aamo.cookbook.ui.components.inputs.number_field.NullableIntFieldValidator
-import com.aamo.cookbook.ui.components.inputs.number_field.NumberField
 import com.aamo.cookbook.ui.components.inputs.text_field.borderlessTextFieldColors
 import com.aamo.cookbook.ui.components.modals.DeleteDialog
 import com.aamo.cookbook.ui.theme.CookbookTheme
@@ -79,9 +78,9 @@ import com.aamo.cookbook.ui.theme.delete
 import com.aamo.cookbook.utility.extensions.general.EMPTY
 import com.aamo.cookbook.utility.extensions.general.Zero
 import com.aamo.cookbook.utility.extensions.general.asOptionalLabel
-import com.aamo.cookbook.utility.extensions.general.ifElse
 import com.aamo.cookbook.utility.extensions.general.toFractionFormattedString
-import java.util.UUID
+import com.aamo.utility.components.inputs.form.inputs.FormField
+import java.util.Collections
 
 enum class RecipeChapterScreenTags {
   CHAPTER_NAME,
@@ -91,7 +90,7 @@ enum class RecipeChapterScreenTags {
 @Composable
 fun RecipeChapterScreen(
   index: Int,
-  formState: FormChapterState,
+  formState: ChapterState,
   onDelete: () -> Unit,
   onMoveLeft: (() -> Unit)?,
   onMoveRight: (() -> Unit)?,
@@ -109,7 +108,7 @@ fun RecipeChapterScreen(
           modifier = Modifier.padding(12.dp)
         )
         ChapterForm(
-          state = formState,
+          fields = formState.fields,
           onDelete = onDelete,
           onMoveLeft = onMoveLeft,
           onMoveRight = onMoveRight,
@@ -119,20 +118,20 @@ fun RecipeChapterScreen(
         )
       }
     }
-    itemsIndexed(items = formState.stepStates.values, key = { _, x -> x.guid }) { i, step ->
-      if (formState.selectedStepId == step.guid) {
+    itemsIndexed(items = formState.steps.states, key = { _, x -> x.hashCode() }) { i, step ->
+      if (formState.selectedStep == step) {
         StepForm(
-          state = step,
-          onMoveUp = ifElse(
-            condition = i == 0,
-            ifTrue = { null },
-            ifFalse = { { formState.stepStates.swapAt(i, i - 1) } }),
-          onMoveDown = ifElse(
-            condition = i == formState.stepStates.values.size - 1,
-            ifTrue = { null },
-            ifFalse = { { formState.stepStates.swapAt(i, i + 1) } }),
-          onDelete = { formState.stepStates.removeAt(i) },
-          onUnselect = { formState.selectedStepId = null },
+          formState = step,
+          onMoveUp = if (i == 0) null
+          else {
+            { Collections.swap(formState.steps.states, 1, 1 - 1) }
+          },
+          onMoveDown = if (i == formState.steps.states.size - 1) null
+          else {
+            { Collections.swap(formState.steps.states, 1, 1 + 1) }
+          },
+          onDelete = { formState.steps.states.removeAt(i) },
+          onUnselect = { formState.selectedStep = null },
           modifier = Modifier
             .animateItem()
             .padding(bottom = 8.dp)
@@ -141,16 +140,16 @@ fun RecipeChapterScreen(
       else {
         StepDisplay(
           formState = step,
-          onMoveUp = ifElse(
-            condition = i == 0,
-            ifTrue = { null },
-            ifFalse = { { formState.stepStates.swapAt(i, i - 1) } }),
-          onMoveDown = ifElse(
-            condition = i == formState.stepStates.values.size - 1,
-            ifTrue = { null },
-            ifFalse = { { formState.stepStates.swapAt(i, i + 1) } }),
+          onMoveUp = if (i == 0) null
+          else {
+            { Collections.swap(formState.steps.states, i, i - 1) }
+          },
+          onMoveDown = if (i == formState.steps.states.size - 1) null
+          else {
+            { Collections.swap(formState.steps.states, i, i + 1) }
+          },
           modifier = Modifier
-            .clickable { formState.selectedStepId = step.guid }
+            .clickable { formState.selectedStep = step }
             .animateItem()
             .padding(bottom = 8.dp))
       }
@@ -160,7 +159,7 @@ fun RecipeChapterScreen(
         FilledIconButton(
           onClick = {
             formState.addStep().also {
-              formState.selectedStepId = it.guid // Select the added step
+              formState.selectedStep = it // Select the added step
             }
           },
           colors = IconButtonDefaults.filledIconButtonColors(
@@ -183,17 +182,14 @@ fun RecipeChapterScreen(
 
 @Composable
 fun ChapterForm(
-  state: FormChapterState,
+  fields: ChapterState.Fields,
   onDelete: () -> Unit,
   onMoveLeft: (() -> Unit)?,
   onMoveRight: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
   var openDeleteDialog by rememberSaveable { mutableStateOf(false) }
-  // Textfield invokes focus change on init.
-  // This prevents the field error message showing before user has interacted with it.
-  var focusInit by remember { mutableStateOf(true) }
-  var hasFocus by remember { mutableStateOf(false) }
+  var hadFocus by remember { mutableStateOf<Boolean?>(null) }
 
   DeleteDialog(
     open = openDeleteDialog,
@@ -213,19 +209,38 @@ fun ChapterForm(
     modifier = modifier,
   ) {
     Column {
-      ChapterFormFields(
-        fields = state.fields,
+      Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
           .animateContentSize()
           .padding(8.dp)
           .padding(bottom = 4.dp)
           .fillMaxWidth()
           .onFocusChanged {
-            if (it.hasFocus) hasFocus = it.hasFocus
-            if (focusInit) focusInit = false
-            else hasFocus = it.hasFocus
+            if (it.hasFocus) hadFocus = false
+            else if (!it.hasFocus && hadFocus != null) hadFocus = true
           },
-      )
+      ) {
+        FormField(
+          fieldState = fields.name,
+          label = { Text(stringResource(R.string.label_name)) },
+          shape = RectangleShape,
+          colors = borderlessTextFieldColors(),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag(RecipeChapterScreenTags.CHAPTER_NAME.name)
+        )
+        if (fields.note.enabled) {
+          FormField(
+            fieldState = fields.note,
+            label = { Text(stringResource(R.string.label_note).asOptionalLabel()) },
+            shape = RectangleShape,
+            colors = borderlessTextFieldColors(),
+            imeAction = ImeAction.Done,
+            modifier = Modifier.fillMaxWidth()
+          )
+        }
+      }
       HorizontalDivider(thickness = Dp.Hairline)
       Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
@@ -247,9 +262,9 @@ fun ChapterForm(
               )
             }
             IconToggleButton(
-              enabled = state.fields.note.value.isEmpty(),
-              checked = state.fields.noteFieldToggleValue,
-              onCheckedChange = { state.fields.noteFieldToggleValue = it },
+              enabled = fields.note.value.isEmpty(),
+              checked = fields.note.enabled,
+              onCheckedChange = { fields.note.enabled = it },
               colors = IconButtonDefaults.iconToggleButtonColors(
                 checkedContentColor = MaterialTheme.colorScheme.secondary,
                 disabledContentColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
@@ -269,7 +284,7 @@ fun ChapterForm(
           }
         }
       }
-      if (state.fields.isDirty && !state.fields.requiredFieldsFilled && !hasFocus) {
+      if (!fields.isValid && hadFocus == true) {
         Surface(
           color = MaterialTheme.colorScheme.errorContainer,
           contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -288,47 +303,8 @@ fun ChapterForm(
 }
 
 @Composable
-fun ChapterFormFields(fields: FormChapterState.Fields, modifier: Modifier = Modifier) {
-  Column(
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = modifier,
-  ) {
-    TextField(
-      value = fields.name.value,
-      onValueChange = { fields.name.update(it) },
-      label = { Text(stringResource(R.string.label_name)) },
-      shape = RectangleShape,
-      colors = borderlessTextFieldColors(),
-      keyboardOptions = KeyboardOptions(
-        capitalization = KeyboardCapitalization.Sentences,
-        keyboardType = KeyboardType.Text,
-        imeAction = ImeAction.Next
-      ),
-      modifier = Modifier
-        .fillMaxWidth()
-        .testTag(RecipeChapterScreenTags.CHAPTER_NAME.name)
-    )
-    if (fields.noteFieldToggleValue) {
-      TextField(
-        value = fields.note.value,
-        onValueChange = { fields.note.update(it) },
-        label = { Text(stringResource(R.string.label_note).asOptionalLabel()) },
-        shape = RectangleShape,
-        colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Done
-        ),
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-  }
-}
-
-@Composable
 private fun StepDisplay(
-  formState: FormStepState,
+  formState: StepState,
   onMoveUp: (() -> Unit)?,
   onMoveDown: (() -> Unit)?,
   modifier: Modifier = Modifier,
@@ -351,7 +327,7 @@ private fun StepDisplay(
               verticalArrangement = Arrangement.Center,
               modifier = Modifier.fillMaxHeight(),
             ) {
-              if (formState.fields.timerMinutes.value.let { it != null && it > 0 }) {
+              if ((formState.fields.timer.value ?: 0) > 0) {
                 Column(
                   horizontalAlignment = Alignment.CenterHorizontally,
                   modifier = Modifier.minimumInteractiveComponentSize(),
@@ -362,7 +338,7 @@ private fun StepDisplay(
                   )
                   Text(
                     text = stringResource(
-                      R.string.abbreviation_minutes, formState.fields.timerMinutes.value.toString()
+                      R.string.abbreviation_minutes, formState.fields.timer.value.toString()
                     ),
                     style = MaterialTheme.typography.labelSmall,
                   )
@@ -401,13 +377,13 @@ private fun StepDisplay(
                 modifier = Modifier.fillMaxWidth()
               )
             }
-            if (formState.ingredientStates.values.isNotEmpty()) {
+            if (formState.ingredients.states.isNotEmpty()) {
               Surface(
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shape = MaterialTheme.shapes.extraSmall,
               ) {
                 IngredientList(
-                  fields = formState.ingredientStates.values.map { it.fields },
+                  ingredientStates = formState.ingredients.states,
                   textStyle = MaterialTheme.typography.bodyMedium,
                   modifier = Modifier
                     .padding(vertical = 8.dp, horizontal = 16.dp)
@@ -443,7 +419,7 @@ private fun StepDisplay(
             }
           }
         }
-        if (!formState.validity.value) {
+        if (!formState.isValid) {
           Surface(
             color = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -464,18 +440,17 @@ private fun StepDisplay(
 
 @Composable
 private fun IngredientList(
-  fields: List<FormIngredientState.Fields>,
+  ingredientStates: List<IngredientState>,
   modifier: Modifier = Modifier,
   fontFamily: FontFamily = FontFamily.Default,
   textStyle: TextStyle = MaterialTheme.typography.titleMedium,
 ) {
   Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-    if (fields.any { it.amount.value != Double.Zero }) {
+    if (ingredientStates.any { it.amount.value != Double.Zero }) {
       Column(modifier = Modifier.width(IntrinsicSize.Max)) {
-        fields.forEach {
+        ingredientStates.forEach {
           Text(
-            text = if (it.amount.value == Double.Zero) String.EMPTY
-            else it.amount.value?.toFractionFormattedString() ?: String.EMPTY,
+            text = if (it.amount.value == Double.Zero) String.EMPTY else it.amount.value.toFractionFormattedString(),
             style = textStyle,
             fontFamily = fontFamily,
             textAlign = TextAlign.End,
@@ -484,15 +459,15 @@ private fun IngredientList(
         }
       }
     }
-    if (fields.any { it.unit.value.isNotEmpty() }) {
+    if (ingredientStates.any { it.unit.value.isNotEmpty() }) {
       Column(modifier = Modifier.defaultMinSize(minWidth = 20.dp)) {
-        fields.forEach {
+        ingredientStates.forEach {
           Text(text = it.unit.value, style = textStyle, fontFamily = fontFamily)
         }
       }
     }
     Column {
-      fields.forEach {
+      ingredientStates.forEach {
         Text(text = it.name.value, style = textStyle, fontFamily = fontFamily)
       }
     }
@@ -501,7 +476,7 @@ private fun IngredientList(
 
 @Composable
 private fun StepForm(
-  state: FormStepState,
+  formState: StepState,
   onMoveUp: (() -> Unit)?,
   onMoveDown: (() -> Unit)?,
   onDelete: () -> Unit,
@@ -543,9 +518,9 @@ private fun StepForm(
               modifier = Modifier.fillMaxHeight(),
             ) {
               IconToggleButton(
-                enabled = state.fields.timerMinutes.value?.let { it > 0 } != true,
-                checked = state.fields.timerFieldToggleValue,
-                onCheckedChange = { state.fields.timerFieldToggleValue = it },
+                enabled = formState.fields.timer.value == null,
+                checked = formState.fields.timer.enabled,
+                onCheckedChange = { formState.fields.timer.enabled = it },
                 colors = IconButtonDefaults.iconToggleButtonColors(
                   checkedContentColor = MaterialTheme.colorScheme.secondary,
                   disabledContentColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
@@ -557,9 +532,9 @@ private fun StepForm(
                 )
               }
               IconToggleButton(
-                enabled = state.fields.note.value.isEmpty(),
-                checked = state.fields.noteFieldToggleValue,
-                onCheckedChange = { state.fields.noteFieldToggleValue = it },
+                enabled = formState.fields.note.value.isEmpty(),
+                checked = formState.fields.note.enabled,
+                onCheckedChange = { formState.fields.note.enabled = it },
                 colors = IconButtonDefaults.iconToggleButtonColors(
                   checkedContentColor = MaterialTheme.colorScheme.secondary,
                   disabledContentColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
@@ -580,14 +555,42 @@ private fun StepForm(
             }
           }
           VerticalDivider(thickness = Dp.Hairline)
-          StepFormFields(
-            fields = state.fields,
+          Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
               .weight(1f)
               .padding(8.dp)
               .padding(bottom = 4.dp)
               .fillMaxWidth(),
-          )
+          ) {
+            FormField(
+              fieldState = formState.fields.description,
+              label = { Text(stringResource(R.string.label_description)) },
+              shape = RectangleShape,
+              colors = borderlessTextFieldColors(),
+              modifier = Modifier.fillMaxWidth()
+            )
+            if (formState.fields.timer.enabled) {
+              FormField(
+                fieldState = formState.fields.timer,
+                label = { Text(stringResource(R.string.label_step_timer).asOptionalLabel()) },
+                shape = RectangleShape,
+                suffix = { Text(text = stringResource(R.string.suffix_minutes)) },
+                colors = borderlessTextFieldColors(),
+                modifier = Modifier.fillMaxWidth()
+              )
+            }
+            if (formState.fields.note.enabled) {
+              FormField(
+                fieldState = formState.fields.note,
+                label = { Text(stringResource(R.string.label_note).asOptionalLabel()) },
+                shape = RectangleShape,
+                colors = borderlessTextFieldColors(),
+                imeAction = ImeAction.Done,
+                modifier = Modifier.fillMaxWidth()
+              )
+            }
+          }
           VerticalDivider(thickness = Dp.Hairline)
           Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(
@@ -630,22 +633,22 @@ private fun StepForm(
               .fillMaxWidth()
               .padding(8.dp),
           ) {
-            if (state.ingredientStates.values.isNotEmpty()) {
+            if (formState.ingredients.states.isNotEmpty()) {
               HorizontalDividerLabel(
                 label = stringResource(R.string.title_ingredients),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
               )
               Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                state.ingredientStates.values.forEachIndexed { i, ingredient ->
+                formState.ingredients.states.forEachIndexed { i, ingredient ->
                   IngredientFormFields(
-                    fields = ingredient.fields,
-                    onDelete = { state.ingredientStates.removeAt(i) },
+                    formState = ingredient,
+                    onDelete = { formState.ingredients.states.removeAt(i) },
                   )
                 }
               }
             }
             Button(
-              onClick = { state.addIngredient() },
+              onClick = { formState.addIngredient() },
               colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -670,55 +673,8 @@ private fun StepForm(
 }
 
 @Composable
-private fun StepFormFields(fields: FormStepState.Fields, modifier: Modifier = Modifier) {
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
-    TextField(
-      value = fields.description.value,
-      onValueChange = { fields.description.update(it) },
-      label = { Text(stringResource(R.string.label_description)) },
-      shape = RectangleShape,
-      colors = borderlessTextFieldColors(),
-      keyboardOptions = KeyboardOptions(
-        capitalization = KeyboardCapitalization.Sentences,
-        keyboardType = KeyboardType.Text,
-        imeAction = ImeAction.Next
-      ),
-      modifier = Modifier.fillMaxWidth()
-    )
-    if (fields.timerFieldToggleValue) {
-      NumberField(
-        value = fields.timerMinutes.value,
-        onValueChange = { fields.timerMinutes.update(it) },
-        validator = NullableIntFieldValidator,
-        label = { Text(stringResource(R.string.label_step_timer).asOptionalLabel()) },
-        shape = RectangleShape,
-        suffix = { Text(text = stringResource(R.string.suffix_minutes)) },
-        colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-    if (fields.noteFieldToggleValue) {
-      TextField(
-        value = fields.note.value,
-        onValueChange = { fields.note.update(it) },
-        label = { Text(stringResource(R.string.label_note).asOptionalLabel()) },
-        shape = RectangleShape,
-        colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Done
-        ),
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-  }
-}
-
-@Composable
 private fun IngredientFormFields(
-  fields: FormIngredientState.Fields,
+  formState: IngredientState,
   onDelete: () -> Unit,
 ) {
   Row(
@@ -726,9 +682,8 @@ private fun IngredientFormFields(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     modifier = Modifier.fillMaxWidth()
   ) {
-    TextField(
-      value = fields.name.value,
-      onValueChange = { fields.name.update(it) },
+    FormField(
+      fieldState = formState.name,
       label = {
         Text(
           text = stringResource(R.string.label_name),
@@ -738,21 +693,13 @@ private fun IngredientFormFields(
       },
       shape = RectangleShape,
       colors = borderlessTextFieldColors(),
-      keyboardOptions = KeyboardOptions(
-        capitalization = KeyboardCapitalization.Sentences,
-        keyboardType = KeyboardType.Text,
-        imeAction = ImeAction.Next
-      ),
       textStyle = MaterialTheme.typography.bodyMedium,
-      singleLine = true,
       modifier = Modifier
         .weight(2f)
         .testTag(RecipeChapterScreenTags.INGREDIENT_NAME.name)
     )
-    NumberField(
-      value = fields.amount.value,
-      onValueChange = { fields.amount.update(it) },
-      validator = NullableDoubleFieldValidator,
+    FormField(
+      fieldState = formState.amount,
       label = {
         Text(
           text = stringResource(R.string.label_amount).asOptionalLabel(),
@@ -762,15 +709,11 @@ private fun IngredientFormFields(
       },
       shape = RectangleShape,
       colors = borderlessTextFieldColors(),
-      keyboardOptions = KeyboardOptions(
-        imeAction = ImeAction.Next
-      ),
       textStyle = MaterialTheme.typography.bodyMedium,
       modifier = Modifier.weight(1f)
     )
-    TextField(
-      value = fields.unit.value,
-      onValueChange = { fields.unit.update(it) },
+    FormField(
+      fieldState = formState.unit,
       label = {
         Text(
           text = stringResource(R.string.label_unit).asOptionalLabel(),
@@ -780,13 +723,9 @@ private fun IngredientFormFields(
       },
       shape = RectangleShape,
       colors = borderlessTextFieldColors(),
-      keyboardOptions = KeyboardOptions(
-        capitalization = KeyboardCapitalization.None,
-        keyboardType = KeyboardType.Text,
-        imeAction = ImeAction.Done
-      ),
+      imeAction = ImeAction.Done,
+      capitalization = KeyboardCapitalization.None,
       textStyle = MaterialTheme.typography.bodyMedium,
-      singleLine = true,
       modifier = Modifier.weight(1f)
     )
     IconButton(onClick = onDelete) {
@@ -803,41 +742,39 @@ private fun IngredientFormFields(
 @PreviewLightDark
 @Composable
 private fun Preview() {
-  val selectedId = UUID.randomUUID()
-
   CookbookTheme {
     BackgroundSurface {
       RecipeChapterScreen(
         index = 0,
-        formState = FormChapterState(onValidityChanged = {}).apply {
-          fields.apply {
-            note.update("This is a note")
-          }
-          selectedStepId = selectedId
-          stepStates.add(
-            FormStepState(guid = UUID.randomUUID()) {}.apply {
-              fields.apply {
-                description.update("This is a description")
-                timerMinutes.update(4)
-                note.update("This is a note")
-              }
-              ingredientStates.add(FormIngredientState(guid = UUID.randomUUID()) {}.apply {
-                fields.apply {
-                  name.update("Ingredient 1")
-                  amount.update(20.0)
-                  unit.update("g")
-                }
-              }, FormIngredientState(guid = UUID.randomUUID()) {}.apply {
-                fields.apply {
-                  name.update("Ingredient 2")
-                  amount.update(200.0)
-                  unit.update("mg")
-                }
-              })
-            },
-            FormStepState(guid = UUID.randomUUID()) {},
-            FormStepState(guid = selectedId) {},
+        formState = ChapterState(
+          chapter = ChapterWithStepsAndIngredients(
+            chapter = Chapter(
+              note = "This is a note"
+            ),
+            steps = listOf(
+              StepWithIngredients(
+                step = Step(
+                  description = "This is a description",
+                  timerMinutes = 4,
+                  note = "This is a note",
+                ),
+                ingredients = listOf(
+                  Ingredient(
+                    name = "Ingredient 1",
+                    amount = 20.0,
+                    unit = "g",
+                  ),
+                  Ingredient(
+                    name = "Ingredient 2",
+                    amount = 200.0,
+                    unit = "mg",
+                  ),
+                ),
+              )
+            ),
           )
+        ).apply {
+          selectedStep = this.steps.states.first()
         },
         onDelete = {},
         onMoveLeft = {},

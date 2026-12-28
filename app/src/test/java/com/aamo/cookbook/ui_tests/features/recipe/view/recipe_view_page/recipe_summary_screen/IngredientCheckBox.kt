@@ -3,7 +3,8 @@ package com.aamo.cookbook.ui_tests.features.recipe.view.recipe_view_page.recipe_
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsToggleable
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.aamo.cookbook.test_utility.RecipeMocker
 import com.aamo.cookbook.test_utility.ui.rules.PageTest
@@ -19,7 +20,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w1000dp-h1000dp-480dpi")
 @RunWith(RobolectricTestRunner::class)
 class IngredientCheckBox : PageTest() {
-  val recipe = RecipeMocker.Companion.getFullMocker().apply {
+  val recipe = RecipeMocker.getFullMocker().apply {
     modify { it.copy(name = "Recipe") }
     chapters.first().modify { it.copy(name = "Chapter 1") }.steps.first().ingredients.first()
       .modify { it.copy(name = "Test Ingredient") }
@@ -33,7 +34,7 @@ class IngredientCheckBox : PageTest() {
 
   @Test
   fun checked() {
-    rule.onNodeWithText(recipe.chapters.first().steps.first().ingredients.first().name)
-      .assertIsToggleable().assertIsOff().performClick().assertIsOn()
+    rule.onAllNodesWithText(recipe.chapters.first().steps.first().ingredients.first().name)
+      .onFirst().assertIsToggleable().assertIsOff().performClick().assertIsOn()
   }
 }

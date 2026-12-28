@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -28,7 +27,6 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,8 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -54,24 +50,27 @@ import androidx.compose.ui.unit.dp
 import androidx.exifinterface.media.ExifInterface
 import coil.compose.rememberAsyncImagePainter
 import com.aamo.cookbook.R
-import com.aamo.cookbook.features.recipe.form.models.states.FormRecipeState
+import com.aamo.cookbook.database.entities.Recipe
+import com.aamo.cookbook.features.recipe.form.models.states.InfoState
 import com.aamo.cookbook.service.IOService
 import com.aamo.cookbook.service.PhotoService
 import com.aamo.cookbook.ui.components.BackgroundSurface
 import com.aamo.cookbook.ui.components.HorizontalDividerLabel
-import com.aamo.cookbook.ui.components.inputs.number_field.NullableIntFieldValidator
-import com.aamo.cookbook.ui.components.inputs.number_field.NumberField
-import com.aamo.cookbook.ui.components.inputs.text_field.OptionsTextField
 import com.aamo.cookbook.ui.components.inputs.text_field.borderlessTextFieldColors
 import com.aamo.cookbook.ui.components.modals.DeleteDialog
 import com.aamo.cookbook.ui.theme.CookbookTheme
 import com.aamo.cookbook.ui.theme.delete
+import com.aamo.cookbook.utility.extensions.general.EMPTY
 import com.aamo.cookbook.utility.extensions.general.asOptionalLabel
 import com.aamo.cookbook.utility.extensions.general.correctBitmapOrientation
+import com.aamo.utility.components.inputs.form.FieldState
+import com.aamo.utility.components.inputs.form.inputs.FormComboBoxField
+import com.aamo.utility.components.inputs.form.inputs.FormField
 
 @Composable
 fun RecipeInfoScreen(
-  formState: FormRecipeState,
+  formState: InfoState,
+  thumbnailState: FieldState<String>,
   categorySuggestions: Map<String, List<String>>,
   onDelete: (() -> Unit)?,
   modifier: Modifier = Modifier,
@@ -83,17 +82,19 @@ fun RecipeInfoScreen(
       label = stringResource(R.string.title_recipe_info),
       modifier = Modifier.padding(12.dp),
     )
-    RecipeForm(state = formState, categorySuggestions = categorySuggestions, onDelete = onDelete)
+    RecipeForm(
+      fields = formState,
+      categorySuggestions = categorySuggestions,
+      onDelete = onDelete,
+    )
     HorizontalDividerLabel(
       label = stringResource(R.string.label_thumbnail),
       modifier = Modifier.padding(12.dp),
     )
     ThumbnailPicker(
-      fileName = formState.fields.thumbnailUri.value,
-      onThumbnailChange = {
-        formState.fields.thumbnailUri.update(
-          IOService(context = context).getFileNameWithSuffixFromUri(it)
-        )
+      fileName = thumbnailState.value,
+      onThumbnailChange = { uri ->
+        thumbnailState.value = IOService(context = context).getFileNameWithSuffixFromUri(uri)
       },
       modifier = Modifier.size(200.dp),
     )
@@ -102,16 +103,13 @@ fun RecipeInfoScreen(
 
 @Composable
 fun RecipeForm(
-  state: FormRecipeState,
+  fields: InfoState,
   categorySuggestions: Map<String, List<String>>,
   onDelete: (() -> Unit)?,
   modifier: Modifier = Modifier
 ) {
   var openDeleteDialog by rememberSaveable { mutableStateOf(false) }
-  // Textfield invokes focus change on init.
-  // This prevents the field error message showing before user has interacted with it.
-  var focusInit by remember { mutableStateOf(true) }
-  var hasFocus by remember { mutableStateOf(false) }
+  var hadFocus by remember { mutableStateOf<Boolean?>(null) }
 
   DeleteDialog(
     open = openDeleteDialog,
@@ -140,9 +138,9 @@ fun RecipeForm(
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
           Column(modifier = Modifier.fillMaxHeight()) {
             IconToggleButton(
-              enabled = state.fields.note.value.isEmpty(),
-              checked = state.fields.noteFieldToggleValue,
-              onCheckedChange = { state.fields.noteFieldToggleValue = it },
+              enabled = fields.note.value.isEmpty(),
+              checked = fields.note.enabled,
+              onCheckedChange = { fields.note.enabled = it },
               colors = IconButtonDefaults.iconToggleButtonColors(
                 checkedContentColor = MaterialTheme.colorScheme.secondary,
                 disabledContentColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
@@ -167,20 +165,19 @@ fun RecipeForm(
         VerticalDivider(thickness = Dp.Hairline)
         Box(modifier = Modifier.weight(1f)) {
           RecipeFormFields(
-            fields = state.fields,
+            formState = fields,
             categorySuggestions = categorySuggestions,
             modifier = modifier
               .padding(8.dp)
               .padding(bottom = 4.dp)
               .onFocusChanged {
-                if (it.hasFocus) hasFocus = it.hasFocus
-                if (focusInit) focusInit = false
-                else hasFocus = it.hasFocus
+                if (it.hasFocus) hadFocus = false
+                else if (!it.hasFocus && hadFocus != null) hadFocus = true
               },
           )
         }
       }
-      if (state.fields.isDirty && !state.fields.requiredFieldsFilled && !hasFocus) {
+      if (!fields.isValid && hadFocus == true) {
         Surface(
           color = MaterialTheme.colorScheme.errorContainer,
           contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -200,88 +197,62 @@ fun RecipeForm(
 
 @Composable
 private fun RecipeFormFields(
-  fields: FormRecipeState.Fields,
+  formState: InfoState,
   categorySuggestions: Map<String, List<String>>,
   modifier: Modifier = Modifier,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      TextField(
-        value = fields.name.value,
-        onValueChange = { fields.name.update(it) },
+      FormField(
+        fieldState = formState.name,
         label = { Text(stringResource(R.string.label_name)) },
         shape = RectangleShape,
         colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Next
-        ),
         modifier = Modifier.weight(2f, true)
       )
-      NumberField(
-        value = fields.servings.value,
-        onValueChange = { fields.servings.update(it) },
-        validator = NullableIntFieldValidator,
+      FormField(
+        fieldState = formState.servings,
         label = { Text(stringResource(R.string.label_servings)) },
         shape = RectangleShape,
         colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         modifier = Modifier.weight(1f, true)
       )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-      OptionsTextField(
-        value = fields.category.value,
-        onValueChange = { fields.category.update(it) },
-        options = categorySuggestions.keys.filter {
-          it.contains(fields.category.value, ignoreCase = true)
+      FormComboBoxField(
+        fieldState = formState.category,
+        suggestions = categorySuggestions.keys.filter {
+          it.contains(formState.category.value, ignoreCase = true)
         }.sorted(),
         label = { Text(stringResource(R.string.label_category), softWrap = false) },
         shape = RectangleShape,
         colors = borderlessTextFieldColors(),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Next
-        ),
         modifier = Modifier.weight(1f)
       )
-      OptionsTextField(
-        value = fields.subCategory.value,
-        onValueChange = { fields.subCategory.update(it) },
-        options = categorySuggestions[fields.category.value]?.filter {
-          it.contains(fields.subCategory.value, ignoreCase = true)
+      FormComboBoxField(
+        fieldState = formState.subCategory,
+        suggestions = categorySuggestions[formState.category.value]?.filter {
+          it.contains(formState.subCategory.value, ignoreCase = true)
         }?.sorted() ?: emptyList(),
         label = {
           Text(
-            stringResource(R.string.label_subcategory).asOptionalLabel(), softWrap = false
+            text = stringResource(R.string.label_subcategory).asOptionalLabel(),
+            softWrap = false,
           )
         },
         shape = RectangleShape,
         colors = borderlessTextFieldColors(),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = if (fields.noteFieldToggleValue) ImeAction.Next else ImeAction.Done
-        ),
+        imeAction = if (formState.note.enabled) ImeAction.Next else ImeAction.Done,
         modifier = Modifier.weight(1f)
       )
     }
-    if (fields.noteFieldToggleValue) {
-      TextField(
-        value = fields.note.value,
-        onValueChange = { fields.note.update(it) },
+    if (formState.note.enabled) {
+      FormField(
+        fieldState = formState.note,
         label = { Text(stringResource(R.string.label_note).asOptionalLabel()) },
         shape = RectangleShape,
         colors = borderlessTextFieldColors(),
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Done
-        ),
+        imeAction = ImeAction.Done,
         modifier = Modifier.fillMaxWidth()
       )
     }
@@ -425,13 +396,14 @@ private fun Preview() {
   CookbookTheme {
     BackgroundSurface {
       RecipeInfoScreen(
-        formState = FormRecipeState().apply {
-          fields.apply {
-            name.update("Recipe 1")
-            subCategory.update("Sub 1")
-            note.update("This is a note")
-          }
-        },
+        formState = InfoState(
+          recipe = Recipe(
+            name = "Recipe 1",
+            subCategory = "Sub 1",
+            note = "This is a note",
+          )
+        ),
+        thumbnailState = FieldState(String.EMPTY),
         categorySuggestions = emptyMap(),
         onDelete = {},
         modifier = Modifier.fillMaxSize(),

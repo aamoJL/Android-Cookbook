@@ -26,15 +26,18 @@ class CanSave {
       saveThumbnail = { fail(); null },
     )
 
-    viewmodel.recipe.load()
+    viewmodel.form.load()
 
-    Assert.assertTrue(viewmodel.validity)
+    val form = viewmodel.form.value
+    checkNotNull(form)
 
-    viewmodel.formRecipeState.value.fields.name.update(String.EMPTY)
-    Assert.assertFalse(viewmodel.validity)
+    Assert.assertTrue(form.isValid)
 
-    viewmodel.formRecipeState.value.fields.name.update("Name")
-    Assert.assertTrue(viewmodel.validity)
+    form.info.name.update(String.EMPTY)
+    Assert.assertFalse(form.isValid)
+
+    form.info.name.update("Name")
+    Assert.assertTrue(form.isValid)
   }
 
   @Test
@@ -49,12 +52,15 @@ class CanSave {
       saveThumbnail = { fail(); null },
     )
 
-    viewmodel.recipe.load()
+    viewmodel.form.load()
 
-    Assert.assertTrue(viewmodel.validity)
+    val form = viewmodel.form.value
+    checkNotNull(form)
 
-    viewmodel.formRecipeState.value.chapterStates.clear()
-    Assert.assertFalse(viewmodel.validity)
+    Assert.assertTrue(form.isValid)
+
+    form.chapters.states.clear()
+    Assert.assertFalse(form.isValid)
   }
 
   @Test
@@ -69,12 +75,15 @@ class CanSave {
       saveThumbnail = { fail(); null },
     )
 
-    viewmodel.recipe.load()
+    viewmodel.form.load()
 
-    Assert.assertTrue(viewmodel.validity)
+    val form = viewmodel.form.value
+    checkNotNull(form)
 
-    viewmodel.formRecipeState.value.chapterStates.values.first().fields.name.update(String.EMPTY)
-    Assert.assertFalse(viewmodel.validity)
+    Assert.assertTrue(form.isValid)
+
+    form.chapters.states.first().fields.name.update(String.EMPTY)
+    Assert.assertFalse(form.isValid)
   }
 
   @Test
@@ -89,14 +98,15 @@ class CanSave {
       saveThumbnail = { fail(); null },
     )
 
-    viewmodel.recipe.load()
+    viewmodel.form.load()
 
-    Assert.assertTrue(viewmodel.validity)
+    val form = viewmodel.form.value
+    checkNotNull(form)
 
-    viewmodel.formRecipeState.value.chapterStates.values.first().stepStates.values.first().fields.description.update(
-      String.EMPTY
-    )
-    Assert.assertFalse(viewmodel.validity)
+    Assert.assertTrue(form.isValid)
+
+    form.chapters.states.first().steps.states.first().fields.description.update(String.EMPTY)
+    Assert.assertFalse(form.isValid)
   }
 
   @Test
@@ -112,13 +122,16 @@ class CanSave {
       saveThumbnail = { fail(); null },
     )
 
-    viewmodel.recipe.load()
+    viewmodel.form.load()
 
-    Assert.assertTrue(viewmodel.validity)
+    val form = viewmodel.form.value
+    checkNotNull(form)
 
-    viewmodel.formRecipeState.value.chapterStates.values.first().stepStates.values.first().ingredientStates.values.first().fields.name.update(
+    Assert.assertTrue(form.isValid)
+
+    form.chapters.states.first().steps.states.first().ingredients.states.first().name.update(
       String.EMPTY
     )
-    Assert.assertFalse(viewmodel.validity)
+    Assert.assertFalse(form.isValid)
   }
 }

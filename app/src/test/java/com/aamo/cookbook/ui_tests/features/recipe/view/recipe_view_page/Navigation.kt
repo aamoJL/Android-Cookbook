@@ -86,7 +86,7 @@ class Navigation : PageTest() {
     ).onFirst().performClick()
 
     rule.onNodeWithText(getString(R.string.title_ingredients)).assertIsNotDisplayed()
-    rule.onNodeWithText(recipe.chapters.first().chapter.name, substring = true).assertExists()
+    rule.onNodeWithText("1. ${recipe.chapters.first().chapter.name}").assertExists()
       .assertIsDisplayed()
   }
 
@@ -97,7 +97,7 @@ class Navigation : PageTest() {
     rule.onRoot().performTouchInput { swipeLeft() }
 
     rule.onNodeWithText(getString(R.string.title_ingredients)).assertIsNotDisplayed()
-    rule.onNodeWithText(recipe.chapters.first().chapter.name, substring = true).assertExists()
+    rule.onNodeWithText("1. ${recipe.chapters.first().chapter.name}").assertExists()
       .assertIsDisplayed()
   }
 
